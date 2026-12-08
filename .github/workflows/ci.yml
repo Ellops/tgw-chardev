@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  kernel-and-c-cli:
+    name: Build Kernel Module & C CLI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kernel headers & C toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential "linux-headers-$(uname -r)"
+
+      - name: Build out-of-tree kernel module (tgw_ring.ko)
+        run: |
+          make -C kernel
+          modinfo kernel/tgw_ring.ko
+
+      - name: Build POSIX C CLI (tgw_ctl & static binary)
+        run: |
+          make -C userspace/c all static
+          file userspace/c/tgw_ctl-static
+
+      - name: Upload kernel & static CLI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-chardev-artifacts
+          path: |
+            kernel/tgw_ring.ko
+            userspace/c/tgw_ctl-static
+
+  qemu-runtime-test:
+    name: QEMU Kernel Runtime Test (insmod -> selftest -> rmmod)
+    runs-on: ubuntu-latest
+    needs: kernel-and-c-cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built module & static CLI
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-chardev-artifacts
+
+      - name: Install QEMU & BusyBox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 busybox-static cpio gzip
+
+      - name: Boot Linux kernel in QEMU and run driver selftest
+        run: |
+          sudo chmod +r "/boot/vmlinuz-$(uname -r)"
+          chmod +x userspace/c/tgw_ctl-static
+          bash scripts/qemu-smoke-test.sh
+
+  rust-bridge:
+    name: Rust Kernel-to-Gateway Bridge
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: userspace/rust/tgw-bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: userspace/rust/tgw-bridge
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Run unit & integration tests
+        run: cargo test
+      - name: Build release binary
+        run: cargo build --release
