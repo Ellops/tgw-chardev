@@ -1,0 +1,25 @@
+# Kernel build artifacts
+*.ko
+*.o
+*.mod
+*.mod.c
+*.mod.o
+*.order
+*.symvers
+.*.cmd
+.tmp_versions/
+modules.order
+Module.symvers
+
+# Userspace C binaries
+userspace/c/tgw_ctl
+userspace/c/tgw_ctl-static
+
+# Rust build artifacts
+target/
+Cargo.lock
+
+# QEMU / test scratch
+initramfs*
+*.log
+.DS_Store
