@@ -75,7 +75,7 @@ timeout 60 qemu-system-x86_64 \
   -append "console=ttyS0 rdinit=/init panic=1 quiet" \
   -nographic \
   -no-reboot \
-  -m 256M | tee "${QEMU_LOG}"
+  -m 512M | tee "${QEMU_LOG}"
 QEMU_RC=$?
 set -e
 

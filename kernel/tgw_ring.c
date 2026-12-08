@@ -181,7 +181,7 @@ static void tgw_snapshot_stats(struct tgw_ring_dev *dev, struct tgw_ring_stats *
 static int tgw_open(struct inode *inode, struct file *filp)
 {
 	filp->private_data = &g_tgw_dev;
-	return 0;
+	return nonseekable_open(inode, filp);
 }
 
 static int tgw_release(struct inode *inode, struct file *filp)
@@ -347,7 +347,6 @@ static const struct file_operations tgw_fops = {
 	.write          = tgw_write,
 	.poll           = tgw_poll,
 	.unlocked_ioctl = tgw_ioctl,
-	.llseek         = no_llseek,
 };
 
 /* ---------- Sysfs Attributes (/sys/class/tgw_ring/tgw_ring/) ---------- */
