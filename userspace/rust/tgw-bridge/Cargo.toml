@@ -1,0 +1,8 @@
+[package]
+name = "tgw-bridge"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Userspace Rust daemon bridging /dev/tgw_ring fixed-point kernel samples to TGW1 binary TCP frames"
+
+[dependencies]
