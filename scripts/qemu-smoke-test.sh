@@ -68,8 +68,14 @@ chmod +x "${WORKDIR}/rootfs/init"
 )
 
 QEMU_LOG="${WORKDIR}/qemu.log"
+QEMU_ACCEL_ARGS=(-cpu max)
+if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+  QEMU_ACCEL_ARGS=(-enable-kvm -cpu host)
+fi
+
 set +e
 timeout 60 qemu-system-x86_64 \
+  "${QEMU_ACCEL_ARGS[@]}" \
   -kernel "${KERNEL_IMAGE}" \
   -initrd "${WORKDIR}/initramfs.cpio.gz" \
   -append "console=ttyS0 rdinit=/init panic=1 quiet" \
